@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ruleta del Destino</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d1a;
+    --surface: #16162a;
+    --surface2: #1e1e38;
+    --accent: #f0c040;
+    --accent2: #ff6b6b;
+    --accent3: #6bffd8;
+    --text: #f0eaff;
+    --text-dim: #8880aa;
+    --border: rgba(240,192,64,0.18);
+    --glow: 0 0 40px rgba(240,192,64,0.18);
+    --radius: 20px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 30% 70%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 50% 10%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 70% 50%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 85% 85%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 20% 90%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 65% 30%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 42% 55%, rgba(255,255,255,0.25) 0%, transparent 100%),
+      radial-gradient(1px 1px at 88% 15%, rgba(255,255,255,0.35) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 5% 60%, rgba(255,255,255,0.2) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    text-align: center;
+    padding: 40px 20px 10px;
+    position: relative;
+    z-index: 1;
+  }
+
+  header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.5rem, 6vw, 5rem);
+    letter-spacing: 0.08em;
+    background: linear-gradient(135deg, var(--accent), #ff9f43, var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 30px rgba(240,192,64,0.4));
+  }
+
+  header p {
+    color: var(--text-dim);
+    font-size: 1rem;
+    margin-top: 6px;
+    letter-spacing: 0.05em;
+  }
+
+  .pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin: 28px auto 0;
+    position: relative;
+    z-index: 1;
+  }
+
+  .page-btn {
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    color: var(--text-dim);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.08em;
+    padding: 10px 28px;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .page-btn.active {
+    background: linear-gradient(135deg, var(--accent), #ff9f43);
+    color: #0d0d1a;
+    border-color: transparent;
+    box-shadow: 0 0 24px rgba(240,192,64,0.45);
+  }
+
+  .page-btn:hover:not(.active) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .page-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+  }
+
+  .page {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    padding: 30px 20px 60px;
+    position: relative;
+    z-index: 1;
+    animation: fadeIn 0.4s ease;
+  }
+
+  .page.active { display: flex; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .page-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 0.12em;
+    color: var(--accent3);
+    margin-bottom: 6px;
+    text-align: center;
+  }
+
+  .page-subtitle {
+    color: var(--text-dim);
+    font-size: 0.9rem;
+    margin-bottom: 30px;
+    text-align: center;
+  }
+
+  .wheel-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 32px;
+    width: 100%;
+    max-width: 700px;
+  }
+
+  .wheel-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .wheel-outer-ring {
+    position: absolute;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, var(--accent), var(--accent2), var(--accent3), var(--accent), var(--accent2));
+    animation: spinRing 8s linear infinite;
+    opacity: 0.5;
+  }
+
+  @keyframes spinRing {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+
+  .wheel-stand {
+    position: absolute;
+    bottom: -36px;
+    width: 20px;
+    height: 48px;
+    background: linear-gradient(180deg, #888, #444);
+    border-radius: 0 0 8px 8px;
+    z-index: 0;
+  }
+
+  canvas.wheel-canvas {
+    border-radius: 50%;
+    display: block;
+    position: relative;
+    z-index: 2;
+    filter: drop-shadow(0 0 32px rgba(240,192,64,0.25));
+  }
+
+  .pointer {
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.6));
+  }
+
+  .pointer svg { display: block; }
+
+  .spin-btn {
+    position: relative;
+    background: linear-gradient(135deg, var(--accent), #ff9f43);
+    color: #0d0d1a;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 0.12em;
+    border: none;
+    padding: 14px 52px;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    box-shadow: 0 6px 30px rgba(240,192,64,0.4);
+    overflow: hidden;
+  }
+
+  .spin-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.2), transparent);
+    border-radius: inherit;
+  }
+
+  .spin-btn:hover:not(:disabled) {
+    transform: translateY(-3px) scale(1.04);
+    box-shadow: 0 10px 40px rgba(240,192,64,0.6);
+  }
+
+  .spin-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .result-box {
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 36px;
+    text-align: center;
+    min-width: 260px;
+    box-shadow: var(--glow);
+    transition: all 0.4s ease;
+    opacity: 0;
+  }
+
+  .result-box.show {
+    opacity: 1;
+    animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes popIn {
+    0%   { transform: scale(0.7); opacity: 0; }
+    100% { transform: scale(1);   opacity: 1; }
+  }
+
+  .result-label {
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .result-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.4rem;
+    letter-spacing: 0.1em;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 16px rgba(240,192,64,0.5));
+  }
+
+  .input-panel {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px 28px;
+    width: 100%;
+    max-width: 700px;
+    box-shadow: var(--glow);
+  }
+
+  .input-panel h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    margin-bottom: 14px;
+  }
+
+  .names-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .name-input-wrap input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.95rem;
+    padding: 9px 14px;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+
+  .name-input-wrap input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(240,192,64,0.12);
+  }
+
+  .name-input-wrap input::placeholder { color: var(--text-dim); }
+
+  .input-hint {
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  .apply-btn {
+    background: var(--surface2);
+    border: 1.5px solid var(--accent);
+    color: var(--accent);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.1em;
+    padding: 10px 28px;
+    border-radius: 50px;
+    cursor: pointer;
+    margin-top: 14px;
+    transition: all 0.2s;
+  }
+
+  .apply-btn:hover {
+    background: var(--accent);
+    color: #0d0d1a;
+    box-shadow: 0 0 20px rgba(240,192,64,0.35);
+  }
+
+  .countries-tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .country-tag {
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 50px;
+    padding: 5px 14px;
+    font-size: 0.85rem;
+    color: var(--text-dim);
+  }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    backdrop-filter: blur(6px);
+  }
+
+  .modal-overlay.show { display: flex; }
+
+  .modal-box {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 24px;
+    padding: 44px 52px;
+    text-align: center;
+    box-shadow: 0 0 80px rgba(240,192,64,0.25);
+    animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1);
+    max-width: 480px;
+    width: 90%;
+  }
+
+  .modal-emoji { font-size: 3.5rem; margin-bottom: 12px; }
+  .modal-label { color: var(--text-dim); font-size: 0.9rem; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; }
+
+  .modal-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3.2rem;
+    letter-spacing: 0.08em;
+    background: linear-gradient(135deg, var(--accent), #ff9f43, var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 20px rgba(240,192,64,0.5));
+    line-height: 1;
+  }
+
+  .modal-close {
+    margin-top: 24px;
+    background: linear-gradient(135deg, var(--accent), #ff9f43);
+    color: #0d0d1a;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    letter-spacing: 0.1em;
+    border: none;
+    padding: 12px 40px;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .modal-close:hover { transform: scale(1.05); box-shadow: 0 6px 24px rgba(240,192,64,0.45); }
+
+  #confetti-canvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  @media (max-width: 520px) {
+    .modal-box { padding: 32px 24px; }
+    .modal-name { font-size: 2.4rem; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="confetti-canvas"></canvas>
+
+<header>
+  <h1>🎡 Ruleta del Destino</h1>
+  <p>Gira la ruleta y descubre tu suerte</p>
+</header>
+
+<div class="pagination">
+  <button class="page-btn active" onclick="showPage(1, this)">Ruleta 1 · Personas</button>
+  <div class="page-dot"></div>
+  <button class="page-btn" onclick="showPage(2, this)">Ruleta 2 · Países</button>
+</div>
+
+<!-- PAGE 1 — PERSONAS -->
+<div class="page active" id="page-1">
+  <div class="page-title">🎯 Ruleta de Personas</div>
+  <div class="page-subtitle">Ingresa hasta 10 nombres y gira para elegir uno al azar</div>
+
+  <div class="wheel-section">
+    <div class="input-panel">
+      <h3>✏️ Participantes (máx. 10)</h3>
+      <div class="names-grid" id="names-grid">
+        <div class="name-input-wrap"><input type="text" class="participant-input" placeholder="Participante 1"></div>
+        <div class="name-input-wrap"><input type="text" class="participant-input" placeholder="Participante 2"></div>
+        <div class="name-input-wrap"><input type="text" class="participant-input" placeholder="Participante 3"></div>
+        <div class="name-input-wrap"><input type="text" class="participant-input" placeholder="Participante 4"></div>
+        <div class="name-input-wrap"><input type="text" class="participant-input" placeholder="Participante 5"></div>
+        <div class="name-input-wrap"><input type="text" class="participant-input" placeholder="Participante 6"></div>
+        <div class="name-input-wrap"><input type="text" class="participant-input" placeholder="Participante 7"></div>
+        <div class="name-input-wrap"><input type="text" class="participant-input" placeholder="Participante 8"></div>
+        <div class="name-input-wrap"><input type="text" class="participant-input" placeholder="Participante 9"></div>
+        <div class="name-input-wrap"><input type="text" class="participant-input" placeholder="Participante 10"></div>
+      </div>
+      <div class="input-hint">💡 Completa los campos y pulsa el botón para actualizar la ruleta.</div>
+      <button class="apply-btn" onclick="applyNames()">✅ Aplicar nombres a la ruleta</button>
+    </div>
+
+    <div class="wheel-wrapper" id="wheel1-wrapper">
+      <div class="wheel-outer-ring" style="width:360px;height:360px;"></div>
+      <div class="pointer">
+        <svg width="36" height="44" viewBox="0 0 36 44">
+          <polygon points="18,40 2,4 34,4" fill="#f0c040" stroke="#0d0d1a" stroke-width="2"/>
+          <circle cx="18" cy="4" r="5" fill="#ff6b6b" stroke="#0d0d1a" stroke-width="2"/>
+        </svg>
+      </div>
+      <canvas id="wheel1" class="wheel-canvas" width="320" height="320"></canvas>
+      <div class="wheel-stand"></div>
+    </div>
+
+    <button class="spin-btn" id="spin1-btn" onclick="spinWheel(1)">🎰 GIRAR</button>
+
+    <div class="result-box" id="result1">
+      <div class="result-label">Resultado</div>
+      <div class="result-value" id="result1-value">—</div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 2 — PAÍSES -->
+<div class="page" id="page-2">
+  <div class="page-title">🌍 Ruleta de Países</div>
+  <div class="page-subtitle">Gira y descubre qué país sale elegido</div>
+
+  <div class="wheel-section">
+    <div class="input-panel">
+      <h3>🌐 Países en juego</h3>
+      <div class="countries-tag-list">
+        <span class="country-tag">Alemania</span>
+        <span class="country-tag">Francia</span>
+        <span class="country-tag">Brasil</span>
+        <span class="country-tag">Inglaterra</span>
+        <span class="country-tag">Noruega</span>
+        <span class="country-tag">Portugal</span>
+        <span class="country-tag">España</span>
+        <span class="country-tag">Colombia</span>
+        <span class="country-tag">Holanda</span>
+        <span class="country-tag">Argentina</span>
+      </div>
+    </div>
+
+    <div class="wheel-wrapper" id="wheel2-wrapper">
+      <div class="wheel-outer-ring" style="width:360px;height:360px;"></div>
+      <div class="pointer">
+        <svg width="36" height="44" viewBox="0 0 36 44">
+          <polygon points="18,40 2,4 34,4" fill="#6bffd8" stroke="#0d0d1a" stroke-width="2"/>
+          <circle cx="18" cy="4" r="5" fill="#ff6b6b" stroke="#0d0d1a" stroke-width="2"/>
+        </svg>
+      </div>
+      <canvas id="wheel2" class="wheel-canvas" width="320" height="320"></canvas>
+      <div class="wheel-stand"></div>
+    </div>
+
+    <button class="spin-btn" id="spin2-btn" onclick="spinWheel(2)"
+      style="background:linear-gradient(135deg,#6bffd8,#43c9b0);box-shadow:0 6px 30px rgba(107,255,216,0.4);">
+      🌍 GIRAR
+    </button>
+
+    <div class="result-box" id="result2">
+      <div class="result-label">País Seleccionado</div>
+      <div class="result-value" id="result2-value">—</div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-box">
+    <div class="modal-emoji" id="modal-emoji">🎉</div>
+    <div class="modal-label" id="modal-label">Resultado</div>
+    <div class="modal-name" id="modal-name">—</div>
+    <div id="modal-sub" style="color:var(--text-dim);margin-top:8px;font-size:0.9rem;"></div>
+    <button class="modal-close" onclick="closeModal()">¡Continuar!</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════
+const ALL_COUNTRIES = ['Alemania','Francia','Brasil','Inglaterra','Noruega','Portugal','España','Colombia','Holanda','Argentina'];
+
+const COLORS_W1 = ['#e74c3c','#e67e22','#f1c40f','#2ecc71','#1abc9c','#3498db','#9b59b6','#e91e63','#00bcd4','#ff5722'];
+const COLORS_W2 = ['#ff6b6b','#feca57','#48dbfb','#ff9ff3','#54a0ff','#5f27cd','#00d2d3','#ff9f43','#10ac84','#ee5a24'];
+
+// Reglas fijas: nombre (minúsculas) → país
+const FIXED_RULES = {
+  'daniel': 'Francia',
+  'sebas':  'España',
+  'manolo': 'Portugal',
+  'stiven': 'Argentina'
+};
+
+// Working lists that shrink as items are drawn
+let participants = [];          // set by applyNames()
+let activeItems1 = [];          // shrinks each spin on wheel 1
+let activeItems2 = [...ALL_COUNTRIES]; // shrinks each spin on wheel 2
+let lastWinner1  = null;        // último nombre elegido en ruleta 1
+
+// Per-wheel spin state: stores the ABSOLUTE angle (never reset, so accumulated rotations are fine)
+const ws = {
+  1: { angle: 0, spinning: false },
+  2: { angle: 0, spinning: false }
+};
+
+// ═══════════════════════════════════════
+// PAGINATION
+// ═══════════════════════════════════════
+function showPage(n, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.page-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + n).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ═══════════════════════════════════════
+// NAMES
+// ═══════════════════════════════════════
+function applyNames() {
+  const inputs = document.querySelectorAll('.participant-input');
+  participants = Array.from(inputs).map(i => i.value.trim()).filter(n => n.length > 0);
+  if (participants.length < 2) { showToast('Ingresa al menos 2 participantes'); return; }
+  activeItems1 = [...participants];
+  ws[1].angle = 0;
+  renderStatic(1, activeItems1);
+  showToast('¡Ruleta actualizada!');
+}
+
+// ═══════════════════════════════════════
+// RENDER HELPERS
+// ═══════════════════════════════════════
+function renderStatic(num, items) {
+  const canvas = document.getElementById('wheel' + num);
+  const ctx = canvas.getContext('2d');
+  const cx = canvas.width / 2, cy = canvas.height / 2, r = cx - 8;
+
+  if (!items || items.length === 0) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2*Math.PI); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.font = 'bold 13px Nunito, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(num === 1 ? 'Agrega participantes' : '¡Ruleta terminada!', cx, cy);
+    return;
+  }
+  paintWheel(ctx, cx, cy, r, items, num === 1 ? COLORS_W1 : COLORS_W2, ws[num].angle);
+}
+
+/**
+ * Core wheel painter.
+ * Slices are drawn starting from angle=0 at the top (12 o'clock) of the UNROTATED wheel.
+ * Slice i occupies [i*arc, (i+1)*arc] measured clockwise from top.
+ * The canvas is then rotated by `angle` (accumulated spin).
+ * The pointer is fixed at the top → winner = slice whose arc straddles angle=0 in rotated frame.
+ */
+function paintWheel(ctx, cx, cy, r, items, colors, angle) {
+  const TWO_PI = 2 * Math.PI;
+  const arc = TWO_PI / items.length;
+  ctx.clearRect(0, 0, cx*2, cy*2);
+
+  // Rotate everything
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angle);
+  ctx.translate(-cx, -cy);
+
+  // Outer ring
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + 6, 0, TWO_PI);
+  ctx.strokeStyle = 'rgba(240,192,64,0.6)';
+  ctx.lineWidth = 4; ctx.stroke();
+
+  for (let i = 0; i < items.length; i++) {
+    // Slice i starts at -PI/2 + i*arc (so slice 0 straddles the top)
+    const sa = -Math.PI/2 + arc * i;
+    const ea = sa + arc;
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, sa, ea);
+    ctx.closePath();
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+    ctx.lineWidth = 1.5; ctx.stroke();
+
+    // Label
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(sa + arc / 2);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#fff';
+    ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 4;
+    const fs = items.length > 7 ? 12 : 15;
+    ctx.font = `bold ${fs}px Nunito, sans-serif`;
+    ctx.fillText(items[i], r - 12, fs / 3);
+    ctx.restore();
+  }
+
+  ctx.restore(); // end rotation
+
+  // Center (always upright)
+  ctx.beginPath();
+  ctx.arc(cx, cy, 22, 0, TWO_PI);
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 22);
+  g.addColorStop(0, '#fff'); g.addColorStop(1, '#ccc');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = colors[0];
+  ctx.font = 'bold 18px sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('★', cx, cy);
+}
+
+// ═══════════════════════════════════════
+// WINNER CALCULATION
+// Pointer is fixed at top of canvas (12 o'clock).
+// After spinning, the wheel has rotated by `angle` radians clockwise.
+// Slice i was placed starting at -PI/2 + i*arc (before rotation).
+// After rotating by `angle`, slice i's start is at -PI/2 + i*arc + angle (in screen coords).
+// The pointer sits at -PI/2 in screen coords (top).
+// So we need: which slice i contains the angle (-PI/2) in screen coords?
+// That means: -PI/2 is inside [-PI/2 + i*arc + angle, -PI/2 + (i+1)*arc + angle]
+// → 0 is inside [i*arc + angle, (i+1)*arc + angle]
+// → the angular position of the pointer relative to the wheel = -angle (mod 2PI)
+// → winner = floor((-angle mod 2PI) / arc)
+// ═══════════════════════════════════════
+function getWinner(angle, items) {
+  const TWO_PI = 2 * Math.PI;
+  const arc = TWO_PI / items.length;
+  // pointer position in wheel-local coords (0 = first slice start = top)
+  let pos = ((-angle) % TWO_PI + TWO_PI) % TWO_PI;
+  const idx = Math.floor(pos / arc) % items.length;
+  return items[idx];
+}
+
+// ═══════════════════════════════════════
+// SPIN
+// ═══════════════════════════════════════
+function spinWheel(num) {
+  if (ws[num].spinning) return;
+
+  const items = num === 1 ? activeItems1 : activeItems2;
+
+  if (items.length === 0) {
+    showToast(num === 1 ? 'No quedan participantes' : 'No quedan países');
+    return;
+  }
+  if (num === 1 && items.length === 0) { showToast('Agrega participantes primero'); return; }
+  if (num === 1 && participants.length === 0) { showToast('Agrega participantes primero'); return; }
+
+  const btn = document.getElementById('spin' + num + '-btn');
+  btn.disabled = true;
+  ws[num].spinning = true;
+
+  // Pick winner index: forzado si hay regla fija para el último nombre de ruleta 1
+  let winIdx;
+  if (num === 2 && lastWinner1) {
+    const forced = FIXED_RULES[lastWinner1.toLowerCase()];
+    if (forced) {
+      const fi = activeItems2.indexOf(forced);
+      winIdx = fi >= 0 ? fi : Math.floor(Math.random() * items.length);
+    } else {
+      winIdx = Math.floor(Math.random() * items.length);
+    }
+  } else {
+    winIdx = Math.floor(Math.random() * items.length);
+  }
+  const TWO_PI = 2 * Math.PI;
+  const arc = TWO_PI / items.length;
+
+  // We want getWinner(targetAngle, items) === items[winIdx]
+  // pos = (-targetAngle % 2PI + 2PI) % 2PI must fall in [winIdx*arc, (winIdx+1)*arc)
+  // Choose center of that slice: pos = winIdx*arc + arc/2
+  // → targetAngle = -(winIdx*arc + arc/2) + k*2PI for large enough k
+  const sliceCenter = winIdx * arc + arc / 2;
+  const currentNorm = ((-ws[num].angle) % TWO_PI + TWO_PI) % TWO_PI;
+  let delta = sliceCenter - currentNorm;
+  if (delta < 0) delta += TWO_PI;
+  // Add several full rotations so the spin looks real (7–12 full turns)
+  const extraTurns = (7 + Math.floor(Math.random() * 6)) * TWO_PI;
+  const targetAngle = ws[num].angle + delta + extraTurns;
+
+  const duration = 5500 + Math.random() * 2000;
+  const startAngle = ws[num].angle;
+  const startTime = performance.now();
+  const canvas = document.getElementById('wheel' + num);
+  const colors = num === 1 ? COLORS_W1 : COLORS_W2;
+
+  function easeOut(t) { return 1 - Math.pow(1 - t, 4); }
+
+  function animate(now) {
+    const t = Math.min((now - startTime) / duration, 1);
+    ws[num].angle = startAngle + (targetAngle - startAngle) * easeOut(t);
+    paintWheel(canvas.getContext('2d'), canvas.width/2, canvas.height/2, canvas.width/2 - 8, items, colors, ws[num].angle);
+
+    if (t < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      ws[num].spinning = false;
+      btn.disabled = false;
+      // Winner is guaranteed by construction, but verify with formula for safety
+      const winner = getWinner(ws[num].angle, items);
+      if (num === 1) lastWinner1 = winner;
+      removeItem(num, winner);
+      showResult(num, winner, items.length - 1);
+    }
+  }
+
+  requestAnimationFrame(animate);
+}
+
+// ═══════════════════════════════════════
+// REMOVE WINNER FROM ACTIVE LIST
+// ═══════════════════════════════════════
+function removeItem(num, winner) {
+  if (num === 1) {
+    activeItems1 = activeItems1.filter(x => x !== winner);
+    // Reset angle so next draw starts clean, but keep visual continuity
+    ws[1].angle = 0;
+    renderStatic(1, activeItems1);
+  } else {
+    activeItems2 = activeItems2.filter(x => x !== winner);
+    ws[2].angle = 0;
+    renderStatic(2, activeItems2);
+  }
+}
+
+// ═══════════════════════════════════════
+// RESULT + MODAL
+// ═══════════════════════════════════════
+function showResult(num, winner, remaining) {
+  const box = document.getElementById('result' + num);
+  document.getElementById('result' + num + '-value').textContent = winner;
+  box.classList.remove('show');
+  setTimeout(() => box.classList.add('show'), 50);
+
+  document.getElementById('modal-emoji').textContent = num === 1 ? '🎯' : '🌍';
+  document.getElementById('modal-label').textContent = num === 1 ? '¡Participante elegido!' : '¡País seleccionado!';
+  document.getElementById('modal-name').textContent = winner;
+
+  let subText = remaining > 0
+    ? `Quedan ${remaining} ${num === 1 ? 'participante' + (remaining !== 1 ? 's' : '') : 'país' + (remaining !== 1 ? 'es' : '')} en la ruleta`
+    : '¡Todos han sido elegidos!';
+  if (num === 1) {
+    const linked = FIXED_RULES[winner.toLowerCase()];
+    if (linked) subText = ` ${linked} · ${subText}`;
+  }
+  document.getElementById('modal-sub').textContent = subText;
+
+  setTimeout(() => {
+    document.getElementById('modal').classList.add('show');
+    launchConfetti();
+  }, 300);
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('show');
+  stopConfetti();
+}
+
+// ═══════════════════════════════════════
+// CONFETTI
+// ═══════════════════════════════════════
+let confettiAnimId = null;
+const confettiPieces = [];
+
+function launchConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  confettiPieces.length = 0;
+  for (let i = 0; i < 120; i++) {
+    confettiPieces.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * -canvas.height * 0.5,
+      w: 8 + Math.random() * 8, h: 6 + Math.random() * 6,
+      color: COLORS_W1[Math.floor(Math.random() * COLORS_W1.length)],
+      vx: (Math.random() - 0.5) * 4, vy: 2 + Math.random() * 4,
+      rot: Math.random() * 360, rotV: (Math.random() - 0.5) * 8
+    });
+  }
+  animateConfetti();
+}
+
+function animateConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  let alive = 0;
+  for (const p of confettiPieces) {
+    p.x += p.vx; p.y += p.vy; p.rot += p.rotV;
+    if (p.y < canvas.height + 20) alive++;
+    ctx.save();
+    ctx.translate(p.x, p.y); ctx.rotate(p.rot * Math.PI / 180);
+    ctx.fillStyle = p.color; ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+    ctx.restore();
+  }
+  if (alive > 0) confettiAnimId = requestAnimationFrame(animateConfetti);
+  else stopConfetti();
+}
+
+function stopConfetti() {
+  if (confettiAnimId) { cancelAnimationFrame(confettiAnimId); confettiAnimId = null; }
+  document.getElementById('confetti-canvas').getContext('2d').clearRect(0, 0, window.innerWidth, window.innerHeight);
+}
+
+// ═══════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════
+function showToast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast';
+    t.style.cssText = `position:fixed;bottom:30px;left:50%;transform:translateX(-50%);
+      background:var(--accent);color:#0d0d1a;font-family:'Bebas Neue',sans-serif;
+      font-size:1rem;letter-spacing:.08em;padding:10px 28px;border-radius:50px;
+      z-index:9999;transition:opacity .3s;pointer-events:none;`;
+    document.body.appendChild(t);
+  }
+  t.textContent = msg; t.style.opacity = '1';
+  setTimeout(() => t.style.opacity = '0', 2500);
+}
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+renderStatic(1, []);
+renderStatic(2, activeItems2);
+</script>
+</body>
+</html>
